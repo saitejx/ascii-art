@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCII CAM</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --green: #00ff41;
+    --green-dim: #00b32c;
+    --green-glow: rgba(0,255,65,0.15);
+    --bg: #0a0a0a;
+    --panel: #0d0d0d;
+    --border: #1a3a1a;
+    --amber: #ffb700;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* ── CRT background noise ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    max-width: 1100px;
+    padding: 18px 24px 0;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    position: relative;
+  }
+
+  .logo {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    letter-spacing: 0.18em;
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green), 0 0 30px var(--green-dim);
+    animation: flicker 8s infinite;
+  }
+
+  .logo span { color: var(--green-dim); }
+
+  .tagline {
+    font-size: 0.7rem;
+    color: var(--green-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding-bottom: 3px;
+  }
+
+  .fps-badge {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--green-dim);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 2px;
+    letter-spacing: 0.12em;
+    min-width: 80px;
+    text-align: center;
+  }
+
+  .fps-badge strong { color: var(--green); }
+
+  /* ── Main layout ── */
+  main {
+    width: 100%;
+    max-width: 1100px;
+    padding: 14px 24px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* ── Controls bar ── */
+  .controls {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 28px;
+    align-items: center;
+    position: relative;
+  }
+
+  .controls::before {
+    content: '[ CONTROLS ]';
+    position: absolute;
+    top: -9px; left: 14px;
+    background: var(--panel);
+    padding: 0 6px;
+    font-size: 0.6rem;
+    color: var(--green-dim);
+    letter-spacing: 0.2em;
+  }
+
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 130px;
+  }
+
+  .ctrl-group label {
+    font-size: 0.62rem;
+    color: var(--green-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .ctrl-group .val {
+    color: var(--green);
+    font-size: 0.75rem;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 140px;
+    height: 3px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    cursor: pointer;
+  }
+
+  input[type=range]::-moz-range-thumb {
+    width: 12px; height: 12px;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    border: none;
+    cursor: pointer;
+  }
+
+  /* ── Toggle buttons ── */
+  .toggle-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--green-dim);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover, .btn.active {
+    border-color: var(--green);
+    color: var(--green);
+    background: var(--green-glow);
+    box-shadow: 0 0 8px var(--green-glow);
+  }
+
+  .btn.snapshot {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .btn.snapshot:hover {
+    background: rgba(255,183,0,0.1);
+    box-shadow: 0 0 8px rgba(255,183,0,0.3);
+  }
+
+  .btn.snapshot.copied {
+    background: rgba(255,183,0,0.15);
+    color: var(--amber);
+  }
+
+  /* ── ASCII display area ── */
+  .display-wrap {
+    width: 100%;
+    position: relative;
+    border: 1px solid var(--border);
+    background: #000;
+    overflow: hidden;
+  }
+
+  /* Scanline overlay */
+  .display-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 10;
+    animation: scanroll 12s linear infinite;
+  }
+
+  /* Moving scan beam */
+  .display-wrap::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 80px;
+    background: linear-gradient(transparent, rgba(0,255,65,0.04), transparent);
+    z-index: 11;
+    pointer-events: none;
+    animation: scanbeam 5s linear infinite;
+  }
+
+  pre#ascii-out {
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: 7.5px;
+    line-height: 1.15;
+    color: var(--green);
+    background: #000;
+    white-space: pre;
+    display: block;
+    padding: 6px;
+    letter-spacing: 0.04em;
+    /* Mirror the camera so it feels like a mirror */
+    transform: scaleX(-1);
+    overflow: hidden;
+  }
+
+  /* ── Error / loading states ── */
+  .status-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    gap: 16px;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .status-screen .icon {
+    font-size: 3rem;
+    animation: blink 1s step-end infinite;
+  }
+
+  .status-screen h2 {
+    font-size: 1rem;
+    letter-spacing: 0.2em;
+    color: var(--green);
+  }
+
+  .status-screen p {
+    font-size: 0.72rem;
+    color: var(--green-dim);
+    max-width: 400px;
+    line-height: 1.8;
+    letter-spacing: 0.08em;
+  }
+
+  .status-screen.error h2 { color: #ff4444; }
+  .status-screen.error .icon { color: #ff4444; animation: none; }
+
+  /* ── Hidden video/canvas ── */
+  #video, #capture-canvas { display: none; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--panel);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    padding: 8px 22px;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── Animations ── */
+  @keyframes scanroll {
+    from { background-position: 0 0; }
+    to   { background-position: 0 100vh; }
+  }
+
+  @keyframes scanbeam {
+    from { top: -80px; }
+    to   { top: 100%; }
+  }
+
+  @keyframes flicker {
+    0%, 95%, 100% { opacity: 1; }
+    96% { opacity: 0.85; }
+    97% { opacity: 1; }
+    98% { opacity: 0.7; }
+    99% { opacity: 1; }
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* ── Footer ── */
+  footer {
+    font-size: 0.58rem;
+    color: #1e4a1e;
+    letter-spacing: 0.2em;
+    padding-bottom: 20px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .controls { gap: 14px 20px; }
+    input[type=range] { width: 110px; }
+  }
+</style>
+</head>
+<body>
+
+<video id="video" autoplay playsinline muted></video>
+<canvas id="capture-canvas"></canvas>
+
+<header>
+  <div class="logo">ASCII<span>//</span>CAM</div>
+  <div class="tagline">live feed · terminal vision</div>
+  <div class="fps-badge" id="fps-badge">FPS: <strong id="fps-val">--</strong></div>
+</header>
+
+<main>
+  <div class="controls">
+    <!-- Columns -->
+    <div class="ctrl-group">
+      <label>Columns <span class="val" id="cols-val">100</span></label>
+      <input type="range" id="cols-slider" min="40" max="200" value="100">
+    </div>
+
+    <!-- Brightness -->
+    <div class="ctrl-group">
+      <label>Brightness <span class="val" id="bright-val">100</span></label>
+      <input type="range" id="bright-slider" min="50" max="200" value="100">
+    </div>
+
+    <!-- Contrast -->
+    <div class="ctrl-group">
+      <label>Contrast <span class="val" id="contrast-val">100</span></label>
+      <input type="range" id="contrast-slider" min="50" max="200" value="100">
+    </div>
+
+    <!-- Mode toggles -->
+    <div class="ctrl-group" style="min-width:auto;">
+      <label>Color Mode</label>
+      <div class="toggle-row">
+        <button class="btn active" id="btn-green" onclick="setColorMode('green')">GREEN</button>
+        <button class="btn" id="btn-color" onclick="setColorMode('color')">COLOR</button>
+        <button class="btn" id="btn-white" onclick="setColorMode('white')">WHITE</button>
+      </div>
+    </div>
+
+    <!-- Snapshot -->
+    <div class="ctrl-group" style="min-width:auto; justify-content:flex-end; margin-left:auto;">
+      <label>&nbsp;</label>
+      <button class="btn snapshot" id="btn-snap" onclick="takeSnapshot()">[ SNAPSHOT ]</button>
+    </div>
+  </div>
+
+  <div class="display-wrap" id="display-wrap">
+    <!-- Status screen while loading -->
+    <div class="status-screen" id="status-screen">
+      <div class="icon">◉</div>
+      <h2>INITIALISING CAMERA</h2>
+      <p>Requesting access to your webcam...<br>Please allow camera permissions when prompted.</p>
+    </div>
+    <pre id="ascii-out" style="display:none;"></pre>
+  </div>
+</main>
+
+<footer>v1.0 · ASCII//CAM · pure vanilla JS · no deps</footer>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  /* ── Config & State ── */
+  const ASCII_RAMP = ' .\'`,:;|!(r/Yc+?0ZQMWNB#';
+  let colorMode = 'green';
+  let cols = 100;
+  let brightnessVal = 100;
+  let contrastVal = 100;
+  let running = false;
+  let frameCount = 0;
+  let lastFpsTime = performance.now();
+  let animId = null;
+
+  const video   = document.getElementById('video');
+  const capCvs  = document.getElementById('capture-canvas');
+  const capCtx  = capCvs.getContext('2d', { willReadFrequently: true });
+  const preEl   = document.getElementById('ascii-out');
+  const statusEl= document.getElementById('status-screen');
+
+  /* ── Controls ── */
+  const colsSlider    = document.getElementById('cols-slider');
+  const brightSlider  = document.getElementById('bright-slider');
+  const contrastSlider= document.getElementById('contrast-slider');
+  const colsVal       = document.getElementById('cols-val');
+  const brightValEl   = document.getElementById('bright-val');
+  const contrastValEl = document.getElementById('contrast-val');
+  const fpsVal        = document.getElementById('fps-val');
+
+  colsSlider.addEventListener('input', () => {
+    cols = +colsSlider.value;
+    colsVal.textContent = cols;
+  });
+
+  brightSlider.addEventListener('input', () => {
+    brightnessVal = +brightSlider.value;
+    brightValEl.textContent = brightnessVal;
+  });
+
+  contrastSlider.addEventListener('input', () => {
+    contrastVal = +contrastSlider.value;
+    contrastValEl.textContent = contrastVal;
+  });
+
+  /* ── Color mode ── */
+  window.setColorMode = (mode) => {
+    colorMode = mode;
+    document.getElementById('btn-green').classList.toggle('active', mode === 'green');
+    document.getElementById('btn-color').classList.toggle('active', mode === 'color');
+    document.getElementById('btn-white').classList.toggle('active', mode === 'white');
+    // Switch pre color for green/white modes (color mode sets per-span)
+    if (mode === 'green') preEl.style.color = 'var(--green)';
+    else if (mode === 'white') preEl.style.color = '#e0e0e0';
+    else preEl.style.color = '';
+  };
+
+  /* ── Camera init ── */
+  async function initCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError(
+        'BROWSER UNSUPPORTED',
+        'Your browser does not support <code>getUserMedia</code>.<br>Please try Chrome, Firefox, or Edge.'
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+
+      statusEl.style.display = 'none';
+      preEl.style.display = 'block';
+      running = true;
+      requestAnimationFrame(renderFrame);
+    } catch (err) {
+      let title = 'CAMERA ACCESS DENIED';
+      let msg   = 'Permission was denied. To use ASCII CAM:<br>' +
+                  '1. Click the camera icon in your browser\'s address bar.<br>' +
+                  '2. Set the permission to Allow.<br>' +
+                  '3. Refresh this page.';
+
+      if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        title = 'NO CAMERA FOUND';
+        msg   = 'No webcam was detected on this device.';
+      } else if (err.name === 'NotReadableError') {
+        title = 'CAMERA IN USE';
+        msg   = 'Your camera is being used by another application. Close it and refresh.';
+      }
+
+      showError(title, msg);
+    }
+  }
+
+  function showError(title, msg) {
+    statusEl.className = 'status-screen error';
+    statusEl.innerHTML = `
+      <div class="icon" style="color:#ff4444;">✕</div>
+      <h2>${title}</h2>
+      <p>${msg}</p>
+    `;
+  }
+
+  /* ── Brightness/contrast adjustment ── */
+  function applyBC(value) {
+    const b = brightnessVal / 100;
+    const c = contrastVal / 100;
+    // Normalize to 0-1
+    let v = value / 255;
+    // Apply contrast around midpoint 0.5
+    v = (v - 0.5) * c + 0.5;
+    // Apply brightness
+    v = v * b;
+    return Math.min(1, Math.max(0, v));
+  }
+
+  /* ── Main render loop ── */
+  function renderFrame(now) {
+    if (!running) return;
+    animId = requestAnimationFrame(renderFrame);
+
+    if (video.readyState < 2) return;
+
+    const vidW = video.videoWidth;
+    const vidH = video.videoHeight;
+    if (!vidW || !vidH) return;
+
+    // Calculate rows to maintain aspect ratio (chars are ~2:1 h:w)
+    const charAspect = 2.1;
+    const rows = Math.floor((cols / vidW) * vidH / charAspect);
+
+    capCvs.width  = cols;
+    capCvs.height = rows;
+
+    // Draw video frame to small canvas
+    capCtx.drawImage(video, 0, 0, cols, rows);
+
+    const imgData = capCtx.getImageData(0, 0, cols, rows);
+    const data    = imgData.data; // RGBA flat array
+
+    let html = '';
+    const rampLen = ASCII_RAMP.length - 1;
+
+    if (colorMode === 'color') {
+      // Colored mode: wrap each char in a span with inline color
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const i   = (y * cols + x) * 4;
+          const r   = data[i];
+          const g   = data[i + 1];
+          const b   = data[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const adj = applyBC(lum);
+          const charIdx = Math.floor(adj * rampLen);
+          const ch  = ASCII_RAMP[charIdx];
+          const hex = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+          html += `<span style="color:${hex}">${ch}</span>`;
+        }
+        html += '\n';
+      }
+    } else {
+      // Green or white: plain text, no spans for performance
+      for (let y = 0; y < rows; y++) {
+        let line = '';
+        for (let x = 0; x < cols; x++) {
+          const i   = (y * cols + x) * 4;
+          const r   = data[i];
+          const g   = data[i + 1];
+          const b   = data[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const adj = applyBC(lum);
+          const charIdx = Math.floor(adj * rampLen);
+          line += ASCII_RAMP[charIdx];
+        }
+        html += line + '\n';
+      }
+    }
+
+    preEl.innerHTML = html;
+
+    // FPS
+    frameCount++;
+    if (now - lastFpsTime >= 500) {
+      const fps = Math.round(frameCount / ((now - lastFpsTime) / 1000));
+      fpsVal.textContent = fps;
+      frameCount = 0;
+      lastFpsTime = now;
+    }
+  }
+
+  function toHex(n) {
+    return n.toString(16).padStart(2, '0');
+  }
+
+  /* ── Snapshot ── */
+  window.takeSnapshot = async () => {
+    const text = preEl.innerText || preEl.textContent;
+    if (!text.trim()) return;
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('ASCII ART COPIED TO CLIPBOARD');
+      const btn = document.getElementById('btn-snap');
+      btn.textContent = '[ COPIED ✓ ]';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '[ SNAPSHOT ]';
+        btn.classList.remove('copied');
+      }, 2000);
+    } catch {
+      showToast('CLIPBOARD ACCESS DENIED');
+    }
+  };
+
+  /* ── Toast ── */
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  /* ── Init ── */
+  initCamera();
+
+})();
+</script>
+</body>
+</html>
